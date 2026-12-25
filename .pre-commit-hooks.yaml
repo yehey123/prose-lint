@@ -1,0 +1,9 @@
+- id: prose-lint
+  name: prose-lint (check prose for AI artifacts, smart quotes, heading emojis, echo bullets)
+  entry: prose-lint check
+  language: python
+
+- id: prose-lint-fix
+  name: prose-lint fix (auto-fix curly quotes outside code spans)
+  entry: prose-lint fix
+  language: python

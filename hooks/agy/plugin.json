@@ -1,0 +1,4 @@
+{
+  "name": "prose-lint",
+  "description": "PostToolUse hook blocking AI chatbot artifacts, curly quotes, heading emojis, and echo bullets in prose files."
+}
