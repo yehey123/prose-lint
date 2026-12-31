@@ -40,71 +40,57 @@ _ECHO_BULLET_RE = re.compile(
 )
 
 
+def _check_prose_line(file_path: str, line_no: int, line: str) -> list[Finding]:
+    findings: list[Finding] = [
+        Finding(
+            file_path,
+            line_no,
+            m.start() + 1,
+            "PRS001",
+            "error",
+            f"Chatbot artifact phrase: {m.group(0)!r}",
+        )
+        for m in _CHATBOT_RE.finditer(line)
+    ]
+    findings.extend(
+        Finding(
+            file_path,
+            line_no,
+            m.start() + 1,
+            "PRS002",
+            "error",
+            "Curly/smart quote outside code span; use straight ASCII quotes",
+        )
+        for m in _CURLY_QUOTE_RE.finditer(line)
+    )
+    if _HEADING_RE.match(line):
+        findings.extend(
+            Finding(
+                file_path,
+                line_no,
+                m.start() + 1,
+                "PRS003",
+                "error",
+                "Decorative emoji in Markdown heading",
+            )
+            for m in _EMOJI_RE.finditer(line)
+        )
+    echo_match = _ECHO_BULLET_RE.match(line)
+    if echo_match:
+        label = echo_match.group(1).strip()
+        if label.split()[0].lower() == echo_match.group(2).lower():
+            msg = f"Bold-label echo bullet repeats {echo_match.group(2)!r} immediately after label"
+            findings.append(
+                Finding(file_path, line_no, echo_match.start(2) + 1, "PRS004", "error", msg)
+            )
+    return findings
+
+
 def check_text(file_path: str, text: str) -> list[Finding]:
     """Check *text* for prose lint violations and return sorted findings."""
-    masked_lines = mask_non_prose(text)
     findings: list[Finding] = []
-
-    for line_idx, line in enumerate(masked_lines):
-        line_no = line_idx + 1
-
-        findings.extend(
-            Finding(
-                file_path=file_path,
-                line=line_no,
-                col=m.start() + 1,
-                rule="PRS001",
-                severity="error",
-                message=f"Chatbot artifact phrase: {m.group(0)!r}",
-            )
-            for m in _CHATBOT_RE.finditer(line)
-        )
-
-        findings.extend(
-            Finding(
-                file_path=file_path,
-                line=line_no,
-                col=m.start() + 1,
-                rule="PRS002",
-                severity="error",
-                message="Curly/smart quote outside code span; use straight ASCII quotes",
-            )
-            for m in _CURLY_QUOTE_RE.finditer(line)
-        )
-
-        if _HEADING_RE.match(line):
-            findings.extend(
-                Finding(
-                    file_path=file_path,
-                    line=line_no,
-                    col=m.start() + 1,
-                    rule="PRS003",
-                    severity="error",
-                    message="Decorative emoji in Markdown heading",
-                )
-                for m in _EMOJI_RE.finditer(line)
-            )
-
-        echo_match = _ECHO_BULLET_RE.match(line)
-        if echo_match:
-            label = echo_match.group(1).strip()
-            first_label_word = label.split()[0].lower()
-            following_word = echo_match.group(2).lower()
-            if first_label_word == following_word:
-                findings.append(
-                    Finding(
-                        file_path=file_path,
-                        line=line_no,
-                        col=echo_match.start(2) + 1,
-                        rule="PRS004",
-                        severity="error",
-                        message=(
-                            f"Bold-label echo bullet repeats {echo_match.group(2)!r} "
-                            "immediately after label"
-                        ),
-                    )
-                )
-
+    for line_idx, line in enumerate(mask_non_prose(text)):
+        findings.extend(_check_prose_line(file_path, line_idx + 1, line))
     return findings
 
 

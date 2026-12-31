@@ -174,24 +174,7 @@ def _run_fix(args: argparse.Namespace) -> int:
     return 0
 
 
-def _run_hook(args: argparse.Namespace) -> int:
-    raw = sys.stdin.read().strip()
-    if not raw:
-        return 0
-    try:
-        payload: dict[str, Any] = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        print(f"prose-lint hook invalid JSON: {exc}", file=sys.stderr)
-        return 2
-
-    target = args.target
-    if target == "auto":
-        target = "agy" if "toolCall" in payload else "claude"
-
-    if target == "agy" and payload.get("error"):
-        print("{}")
-        return 0
-
+def _extract_hook_path(payload: dict[str, Any], target: str) -> Path | None:
     if target == "agy":
         tool_args = payload.get("toolCall", {}).get("args", {})
         raw_path = (
@@ -202,14 +185,32 @@ def _run_hook(args: argparse.Namespace) -> int:
     else:
         tool_input = payload.get("tool_input", {})
         raw_path = str(tool_input.get("file_path", "")) if isinstance(tool_input, dict) else ""
+    return Path(raw_path) if raw_path else None
 
-    file_path = Path(raw_path) if raw_path else None
-    if file_path is None or not file_path.is_file() or not is_supported_file(file_path):
-        if target == "agy":
-            print("{}")
+
+def _run_hook(args: argparse.Namespace) -> int:
+    raw = sys.stdin.read().strip()
+    if not raw:
+        return 0
+    try:
+        payload: dict[str, Any] = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        print(f"prose-lint hook invalid JSON: {exc}", file=sys.stderr)
+        return 2
+
+    target = (
+        ("agy" if "toolCall" in payload else "claude") if args.target == "auto" else args.target
+    )
+    if target == "agy" and payload.get("error"):
+        print("{}")
         return 0
 
-    findings = check_file(file_path.resolve())
+    file_path = _extract_hook_path(payload, target)
+    findings = (
+        check_file(file_path.resolve())
+        if file_path is not None and file_path.is_file() and is_supported_file(file_path)
+        else []
+    )
     if not findings:
         if target == "agy":
             print("{}")
