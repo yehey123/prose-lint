@@ -34,3 +34,14 @@ warn_unused_configs = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.py-lint]
+layout = "src"
+
+[[tool.py-lint.layers]]
+path_glob = "src/prose_lint/[!_]*.py"
+forbid_imports = ["prose_lint.cli"]
+
+[[tool.py-lint.layers]]
+path_glob = "src/prose_lint/models.py"
+forbid_imports = ["prose_lint.rules"]
