@@ -20,9 +20,10 @@ jobs:
   self-test:
     if: github.repository == 'yehey123/prose-lint'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
+      - uses: actions/setup-python@82c7e631bb3cdc910f68e0081d67478d79c6982d
         with:
           python-version: "3.12"
       - name: Install dependencies
@@ -37,11 +38,12 @@ jobs:
   prose-gate:
     if: github.event_name == 'workflow_call'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@82c7e631bb3cdc910f68e0081d67478d79c6982d
         with:
           python-version: "3.12"
       - name: Install prose-lint
@@ -54,4 +56,4 @@ jobs:
             git fetch origin "${{ github.base_ref }}" --depth=1 || true
             ARGS="$ARGS --diff origin/${{ github.base_ref }}"
           fi
-          prose-lint $ARGS
+          prose-lint "$ARGS"

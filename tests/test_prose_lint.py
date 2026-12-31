@@ -69,8 +69,7 @@ def test_prs003_heading_emojis() -> None:
 
 def test_prs004_echo_bullets() -> None:
     text = (
-        "- **Performance:** Performance improved by 20%.\n"
-        "* **Security:** Encryption is enabled.\n"
+        "- **Performance:** Performance improved by 20%.\n* **Security:** Encryption is enabled.\n"
     )
     findings = check_text("doc.md", text)
     assert len(findings) == 1
@@ -87,7 +86,7 @@ def test_fix_text_preserves_code_blocks() -> None:
         "Inline `\u201calso keep\u201d`.\n"
     )
     fixed = fix_text(text)
-    assert 'Hello "world" and \'test\'.' in fixed
+    assert "Hello \"world\" and 'test'." in fixed
     assert "s = \u201ckeep me\u201d" in fixed
     assert "`\u201calso keep\u201d`" in fixed
 
@@ -99,7 +98,7 @@ def test_cli_fix_dry_run_and_inplace(tmp_path: Path, capsys) -> None:
     rc_dry = main(["fix", "--root", str(tmp_path), "--dry-run", str(doc)])
     assert rc_dry == 0
     out_dry = capsys.readouterr().out
-    assert '-Say \u201chi\u201d.' in out_dry
+    assert "-Say \u201chi\u201d." in out_dry
     assert '+Say "hi".' in out_dry
     assert doc.read_text(encoding="utf-8") == "Say \u201chi\u201d.\n"
 
