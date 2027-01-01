@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "PYTHONPATH=/Users/yehey/projects/prose-lint/src python3 -m prose_lint hook --target claude",
+            "command": "PYTHONPATH=$HOME/projects/prose-lint/src python3 -m prose_lint hook --target claude",
             "timeout": 15
           }
         ]
